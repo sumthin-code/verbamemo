@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "讯飞听见 · 按秒回听",
+  "version": "1.8.0",
+  "description": "地址里带 t=秒 时，把讯飞分享页定位到那一秒并暂停：写播放器组件的 currentTime 再推给音频，进度条与逐字稿同步；同一条录音只保留一个标签页；窗口会被提到前台。",
+  "permissions": [
+    "tabs",
+    "scripting"
+  ],
+  "host_permissions": [
+    "*://*.iflyrec.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.iflyrec.com/*"
+      ],
+      "js": [
+        "main.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false,
+      "world": "ISOLATED"
+    },
+    {
+      "matches": [
+        "*://*.iflyrec.com/*"
+      ],
+      "js": [
+        "inject.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false,
+      "world": "MAIN"
+    }
+  ]
+}

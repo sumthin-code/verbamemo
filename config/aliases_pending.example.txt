@@ -1,0 +1,6 @@
+# 自动挖掘的候选（不生效），需人工裁定后 promote 到 aliases.txt
+# 格式 原词=定名
+# 用法：复制成 config/aliases_pending.txt 使用。
+#
+# 例（占位）：
+# 90=某某智能

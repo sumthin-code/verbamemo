@@ -1,0 +1,34 @@
+# ---- 过程产物（跑完即删，不进版本库）----
+__pycache__/
+*.py[cod]
+*$py.class
+~tmp*
+~$*
+_bak/
+_bak_*/
+*.bak
+*.orig
+*.rej
+
+# ---- 每单的中间产物目录 ----
+_ledger/
+_checks/
+out/
+build/
+dist/
+
+# ---- 运行时数据：含真实访谈对象与主体名，不随仓库分发 ----
+# 仓库里只提供同名 .example.txt；本地使用时复制去掉后缀即可（工具会自动读取）。
+#   aliases.txt         已裁决的名字映射（pn_scan / sentence_ledger 自动读）
+#   aliases_pending.txt 待确认的别名候选（不生效）
+#   bad_terms.txt       本单该被替换掉的 ASR 误写形式（docx_lint 自动读）
+config/aliases.txt
+config/aliases_pending.txt
+config/bad_terms.txt
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
