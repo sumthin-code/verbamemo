@@ -8,12 +8,13 @@
 |---|---|---|---|
 | `iflyrec_fetch.py` | S1 | 讯飞分享链取稿 | `<URL> --out raw.txt --json raw.json`；JSON 落盘不进上下文 |
 | `role_audit.py` | S2 | 判角色前后查样张与疑点 | `scan`（只列基数与最长两轮，供人读）；`init`/`check --gate`，`--expert` 与 `--why` 必填，未签 = 0 |
-| `check_table.py` | S4 / S10 | **工作表与核对表同一份数据**，两个阶段 | `--stage judge --judge _工作记录.tsv`（工作表）；`--stage final --content content.py --judge _工作记录.tsv --trace _痕迹.tsv`（四块核对表，六列：正文一格一次｜句号｜时间｜去向｜改动｜原句一句一行）。**无字数列**，改动列由 `trace_diff.py` 生成且可回推正文；正文列的标黄词加黄底 |
+| `check_table.py` | S4 / S10 | **工作表与核对表同一份数据**，两个阶段 | `--stage judge --judge _工作记录.tsv`（工作表）；`--stage final --content content.py --judge _工作记录.tsv --trace _痕迹.tsv`（四块核对表，六列：正文一格一次｜句号｜时间｜去向｜改动｜原句一句一行）。**无字数列**，改动列由 `trace_diff.py` 生成且可回推正文；正文列的标黄词加黄底。**漏传 `--trace` 不报错、改动列整列空白**；改过正文要先重跑痕迹再出表。段落登记的句号数必须等于该段正文小句数，否则痕迹会整段错位 |
 | `pn_scan.py` | S7 | 专名穷举与覆盖 | `scan` → `mark` → `check`；判据 A 缺失 + B 缺失 = 0 |
 | `filler_scan.py` | S5 / S9 | **水词三档扫描** | `content.py [--gate] [--show N]`；必删档（对／对吧／是吧／对不对／叫什么／就是说／反正／这个东西）与小句首「然后／那么／所以说」必须为 0；必留档（其实／比较／大概／基本上／我觉得／好像／应该／挺多的／这块／这种／各种）只报数不判罚、不换成书面词。闸门号 6g |
 | `readability_scan.py` | S5 / S9 | **版式读数只作提醒，不判罚**（SKILL 6k） | `--content content.py` 或 `--docx notes.docx [--gate]`；块均 ≤120、单块 ≤200、长句比 ≤10%、重复与修补为 0 只打印读数，`--gate` 保留兼容但不再 exit 1 |
 | `docx_lint.py` | S9 | 一条命令出全部结构读数 | `<docx> --content content.py`；`--terms` 出专名核对。「标题」一行查章标题是不是名词短语（2–8 字、无逗号、无问句、无抽象词、无口述词）；「层级」「颗粒度」只报数、不作判据 |
 | `roundtrip_check.py` | S9 | 逐字回读 | `<docx> content.py`；`--tsv` 只吃三列，多列别传 |
+| `retention.py` | S9 | **保留度：正文汉字 ÷ 专家原话汉字** | `content.py _工作记录.tsv [--gate] [--line 0.70]`；线 0.70，低于线 exit 1。句级去向全对但汉字数只有原话三成，说明细节被熔成概括，回原话按段展开而不是加修饰语 |
 | `l1_units.py` | S9 | 具体值回查 | `<raw.txt> <docx>`；在即 100%、不在即 0% |
 | `ref_scan.py` | S6 | 指代与问句实体 | `--content content.py --script raw.txt --gate [--waive _ledger/<公司>/_专家未确认.tsv]`；应答式开头、章首段首代词、问句实体缺失全 0。`--waive` 每条「实体<TAB>理由」，给「专家未确认」「访谈方自述」留档放过；比对前空白已归一（「2023 年」＝「2023年」）|
 | `subj_scan.py` | S6 | **段首无主语**（ref_scan 只认代词，抓不到「压根没写」） | `content.py [--out _subj_待判.tsv] [--gate]`；只查每段（含 i) 子条）的第一句：整句没有人称/专名/机构、且首字不是名词，即报候选。段内省略是中文常态，段首一省读者就找不到「谁」。「当时把这个事过于复杂化了」「另外，整个上面还做了一些别的方案」「做不了，项目转向了」是典型；逐条判补主语还是放过，登记 `_subj_待判_已判.tsv` |
