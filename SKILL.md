@@ -153,9 +153,9 @@ https://shareaudio.iflyrec.com/...      ← 纯 URL 一行，仅分享链素材�
 python tools/iflyrec_fetch.py "<分享链>" --out raw.txt --json raw.json --proxy "$http_proxy"
 ```
 
-解析 `biz.transcriptResult.content` → `ps[]`（`pTime`/`role`/`words[].text`），合并同说话人相邻段。**原始 JSON 落盘不进上下文**，只读那份 txt。
+解析 `biz.transcriptResult.content` → `ps[]`（`pTime`/`role`/`words[].text`），合并同说话人相邻段。**原始 JSON 落盘不进上下文**，只读那份 txt。`openSpeaker=0` 且 `roles=None` 时，另跑 `python tools/sent_build.py raw.json _sent_raw.tsv`，按词级毫秒自建逐句底稿，角色列留「未定」交 S2 逐句判。
 
-**产物**：`raw.txt`（`时间｜轮次｜说话人｜文本`）、`raw.json`。
+**产物**：`raw.txt`（`时间｜轮次｜说话人｜文本`）、`raw.json`；无分离时另有 `_sent_raw.tsv`（`句号｜时间｜角色｜原句`）。
 
 **闸门**：打印总时长、轮数、块数、各说话人块数与汉字数，与实际听感对得上才继续。分享页是 SPA 空壳，不用网页抓取。
 

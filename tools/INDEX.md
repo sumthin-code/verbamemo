@@ -7,6 +7,7 @@
 | 脚本 | 步 | 用途 | 关键参数 / 判据 |
 |---|---|---|---|
 | `iflyrec_fetch.py` | S1 | 讯飞分享链取稿 | `<URL> --out raw.txt --json raw.json`；JSON 落盘不进上下文 |
+| `sent_build.py` | S1 / S3 | **无人声分离时从词级毫秒自建逐句底稿** | `raw.json _sent_raw.tsv`；`openSpeaker=0` 时角色列写「未定」，时间取句内首个实词词级起点；原字不改，S2 必须逐句人工判角色 |
 | `role_audit.py` | S2 | 判角色前后查样张与疑点 | `scan`（只列基数与最长两轮，供人读）；`init`/`check --gate`，`--expert` 与 `--why` 必填，未签 = 0 |
 | `check_table.py` | S4 / S10 | **工作表与核对表同一份数据**，两个阶段 | `--stage judge --judge _工作记录.tsv`（工作表）；`--stage final --content content.py --judge _工作记录.tsv --trace _痕迹.tsv`（四块核对表，六列：正文一格一次｜句号｜时间｜去向｜改动｜原句一句一行）。**无字数列**，改动列由 `trace_diff.py` 生成且可回推正文；正文列的标黄词加黄底。**漏传 `--trace` 不报错、改动列整列空白**；改过正文要先重跑痕迹再出表。段落登记的句号数必须等于该段正文小句数，否则痕迹会整段错位 |
 | `pn_scan.py` | S7 | 专名穷举与覆盖 | `scan` → `mark` → `check`；判据 A 缺失 + B 缺失 = 0 |
