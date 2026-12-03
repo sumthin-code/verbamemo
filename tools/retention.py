@@ -9,7 +9,7 @@
 
 口径
 ----
-- 正文汉字：content.py 里 SECTIONS 各段正文的汉字数，**不含章标题**，不含数字与标点。
+- 正文汉字：content.py 里 SECTIONS 全部段落的汉字数，**a) 正文与 i) 子条都算**，不含章标题，不含数字与标点。
 - 专家原话：工作记录里角色为「专家」的原话汉字，访谈方与旁场不计入分母。
 - 这条线是防概括的：正文把几句原话熔成一句概括时，句级去向仍然对得上，
   只有按汉字算才看得出来。低于线不是硬错，是要回去把被熔掉的细节按原话展开。
@@ -40,7 +40,8 @@ def load_sections(path):
 
 
 def body_han(sections):
-    return sum(han(t) for _, paras in sections for _, t, _ in paras)
+    return sum(han(t) + sum(han(s) for s in (subs or []))
+               for _, paras in sections for _, t, subs in paras)
 
 
 def expert_han(judge):
