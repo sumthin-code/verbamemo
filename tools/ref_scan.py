@@ -35,6 +35,9 @@ DEIXIS_HEAD = ['他', '她', '它', '这', '那', '该', '其', '此']
 SOFT_DEIXIS = ['这个', '那个', '这些', '那些', '这位', '这种', '这样',
                '这方面', '这块', '该', '其', '此', '上面', '刚才']
 
+# 单字应答词后面接这些字符才算应答；接名词就是介词或判断词（「对数据中心的管控」）
+ACK_TAIL = set('，。；：、！？,.;:!? 的了啊吧呀呢')
+
 YEAR = re.compile(r'(?:19|20)\d{2}\s*年|\d{2}\s*年(?:代)?|零几年|\d+\s*年')
 NUM = re.compile(r'\d+\s*(?:个|人|年|月|倍|万|亿|%|％)')
 LATIN = re.compile(r'[A-Za-z][A-Za-z0-9\-]{1,}')
@@ -104,6 +107,8 @@ def gate_a(secs):
             for s in sents(strip_note(para)):
                 for w in ANSWER_HEAD:
                     if s.startswith(w):
+                        if len(w) == 1 and len(s) > 1 and s[1] not in ACK_TAIL:
+                            continue      # 「对数据中心的管控」「是高速率这一块」不是应答
                         hits.append((title, pi + 1, s, w))
                         break
     for title, pi, s, w in hits:
