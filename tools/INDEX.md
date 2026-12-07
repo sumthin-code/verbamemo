@@ -12,6 +12,7 @@
 | `check_table.py` | S4 / S10 | **工作表与核对表同一份数据**，两个阶段 | `--stage judge --judge _工作记录.tsv`（工作表）；`--stage final --content content.py --judge _工作记录.tsv --trace _痕迹.tsv`（四块核对表，六列：正文一格一次｜句号｜时间｜去向｜改动｜原句一句一行）。**无字数列**，改动列由 `trace_diff.py` 生成且可回推正文；正文列的标黄词加黄底。**漏传 `--trace` 不报错、改动列整列空白**；改过正文要先重跑痕迹再出表。段落登记的句号数必须等于该段正文小句数，否则痕迹会整段错位 |
 | `pn_scan.py` | S7 | 专名穷举与覆盖 | `scan` → `mark` → `check`；判据 A 缺失 + B 缺失 = 0 |
 | `filler_scan.py` | S5 / S9 | **水词三档扫描** | `content.py [--gate] [--show N]`；必删档（对／对吧／是吧／对不对／叫什么／就是说／反正／这个东西）与小句首「然后／那么／所以说」必须为 0；必留档（其实／比较／大概／基本上／我觉得／好像／应该／挺多的／这块／这种／各种）只报数不判罚、不换成书面词。闸门号 6g |
+| `residue_scan.py` | S5 / S9 | **残留：口播壳、同处重复、同段指代壳**（SKILL 6o） | `--content content.py [--cleaned _清理词表.tsv] [--gate]`；查「我跟你讲／你懂吗／你明白吗」等口播壳、同一小句里重复的数字与短语、同一段内两次「这一块／这边」、`--cleaned` 里刚清掉的词又出现。补字与分层改完各跑一遍，四类命中全 0；其他闸门绿不代表这类问题没有 |
 | `readability_scan.py` | S5 / S9 | **版式读数只作提醒，不判罚**（SKILL 6k） | `--content content.py` 或 `--docx notes.docx [--gate]`；块均 ≤120、单块 ≤200、长句比 ≤10%、重复与修补为 0 只打印读数，`--gate` 保留兼容但不再 exit 1 |
 | `docx_lint.py` | S9 | 一条命令出全部结构读数 | `<docx> --content content.py`；`--terms` 出专名核对。「标题」一行查章标题是不是名词短语（2–8 字、无逗号、无问句、无抽象词、无口述词）；「层级」「颗粒度」只报数、不作判据 |
 | `roundtrip_check.py` | S9 | 逐字回读 | `<docx> content.py`；`--tsv` 只吃三列，多列别传 |
