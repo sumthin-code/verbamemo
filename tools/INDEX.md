@@ -48,6 +48,7 @@
 | `make_clean.py` ＋ `核对完成_生成净版.bat` | S11 交付时随包放一份 `bat` 到交付目录。用户核对完双击 → 生成 `<名称>_访谈Notes_净版.docx`：清标黄、删时间括注、拆超链接外壳，文字一字不动，核对稿保留。bat 内容全 ASCII，靠 `%~dp0` 定位目录后调本脚本，不传中文参数。若 `content.py` 写了 `REPLAY`，`gen.py` 会自动把每处标黄链到回听页对应秒 |
 | `gen_comment_docx.py` + `cmt_check.py` | 用户要批注稿时 |
 | `reseg_speakers.py` | 完全无说话人分离（`role` 全 0）时按锚点补标 |
+| `relayer.py` | S5 返工 | **分层重排＋台账同步**：5列 PLAN（章｜旧段｜起句｜止句｜kind）先自校验（`--apply` 才写盘）；自检 PLAN 全覆盖率、段内句数等式、段末句号、标黄词仍在。通过后重排 `content.py` 并同步工作表／标黄／改动／落点豁免／主语已判／极性已核／通读表。段号按渲染项计（a 与每个 i 各占一段），句号段内连续编号，与 gen／trace_diff／check_table／pair_review 同口径。重排后须重跑 residue／where／subj／pair_review |
 | `common.py` | 公共切句与解析库，被其他脚本 import，不单独跑 |
 
 **切句口径只能有一套**：`common.py` 的 `clean_text`／`parse_transcript`／`_pack` 与整理稿必须同步。曾凭记忆改成「按逗号切」，同一稿切出 686 句（台账 388），交叉验证全成假信号。
