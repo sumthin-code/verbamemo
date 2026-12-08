@@ -1,0 +1,117 @@
+# -*- coding: utf-8 -*-
+"""碎片短应答扫描（S4/S5 硬闸门）。
+
+短应答按问答关系判为信息后，必须写成能独立读通的完整陈述。本工具扫四类
+照搬进正文的碎片，命中即失败：
+
+  1. 纯确认／应声独立成句：「算是。」「有的。」「对。」「好像是这样。」「可能。」
+  2. 单词复述独立成句：「逻辑。」「Todd。」「深圳。」
+  3. 同段相邻确认连发：连续两句都在确认同一件事，且都没有实义名词
+  4. 回忆过程语独立成句：「我想一下」「等我找一下」「名字我忘了」后无内容
+
+用法：
+  python tools/frag_scan.py content.py [--gate]
+  python tools/frag_scan.py content.py --waive _frag_已判.tsv
+
+豁免表两列 `原句<TAB>依据`，写清这句为什么在正文里成立（例如带实义名词、
+是纠正而非应声）。判定只能逐句人写，脚本不生成豁免。
+"""
+import argparse
+import importlib.util
+import io
+import os
+import re
+import sys
+
+SPLIT = re.compile(r'(?<=[。！？])')
+
+# 纯确认／应声：整句（去标点）完全命中，不是包含
+PURE = {
+    '算是', '是', '对', '对的对的', '有的', '没有', '不是', '不是的', '可以', '行', '好',
+    '好的', '嗯', ' ok', 'ok', 'ok明白', '明白', '了解', '知道', '不知道', '不清楚',
+    '可能', '应该是', '据我了解应该是', '好像是这样', '是这样', '确实', '确实如此',
+    '有点忘了', '忘了', '想不起来了', '不确定', '不知道', '没听说', '看看吧',
+    '等一下', '等我找一下', '我想一下', '我想想', '我想一下好像是',
+}
+# 回忆过程语：句末落在这些词上，且全句无实义名词
+RECALL = ('我想一下', '等我找一下', '我想想', '我忘了', '想不起来', '记不清')
+# 单词复述：整句只有一个词（中文 1–3 字或英文专名），且下句以同一词开头
+HAN = re.compile(r'[\u4e00-\u9fff]')
+LATIN = re.compile(r'[A-Za-z][A-Za-z0-9]*')
+
+
+def norm(s):
+    return s.strip().strip('。！？，、；： ').lower()
+
+
+def has_content(s):
+    """句子里有实义内容：两个以上汉字，或一个汉字加一个名词性词。"""
+    return len(HAN.findall(s)) >= 4 or len(LATIN.findall(s)) >= 2
+
+
+def load(path):
+    ns = {}
+    exec(compile(io.open(path, encoding='utf-8').read(), path, 'exec'), ns)
+    out = []
+    for ci, (title, paras) in enumerate(ns['SECTIONS'], 1):
+        seg = 0
+        for lab, text, subs in paras:
+            for para in [text] + list(subs or []):
+                seg += 1
+                for z, c in enumerate([q for q in SPLIT.split(para) if q.strip()], 1):
+                    out.append((ci, seg, z, c.strip()))
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description='碎片短应答扫描')
+    ap.add_argument('content')
+    ap.add_argument('--gate', action='store_true')
+    ap.add_argument('--waive')
+    a = ap.parse_args()
+    waive = set()
+    if a.waive and os.path.exists(a.waive):
+        for line in io.open(a.waive, encoding='utf-8').read().rstrip('\n').split('\n')[1:]:
+            f = line.split('\t')
+            if len(f) >= 2 and f[1].strip():
+                waive.add(norm(f[0]))
+
+    sents = load(a.content)
+    hits = []
+    by_seg = {}
+    for ci, seg, z, c in sents:
+        by_seg.setdefault((ci, seg), []).append((z, c))
+        n = norm(c)
+        if n in waive or c in waive:
+            continue
+        if n in PURE:
+            hits.append((ci, seg, z, '纯确认／应声', c))
+            continue
+        # 单词复述：整句只有一个短词，且同段下一句以它开头
+        if len(HAN.findall(c)) <= 3 and len(LATIN.findall(c)) <= 1:
+            nxt = [x for zz, x in by_seg[(ci, seg)] if zz > z]
+            if nxt and nxt[0].lstrip().startswith(c.rstrip('。！？')):
+                hits.append((ci, seg, z, '单词复述', c))
+                continue
+        # 回忆过程语
+        if c.endswith(RECALL) and not has_content(c):
+            hits.append((ci, seg, z, '回忆过程语', c))
+            continue
+        # 同段相邻确认连发：连续两句都短且无实义名词
+        if z >= 2:
+            prev = [x for zz, x in by_seg[(ci, seg)] if zz == z - 1]
+            if prev and len(HAN.findall(prev[0])) < 4 and len(HAN.findall(c)) < 4 \
+                    and norm(c) in PURE:
+                hits.append((ci, seg, z, '相邻确认连发', c))
+
+    print('扫描 %d 句，命中 %d 处' % (len(sents), len(hits)))
+    for ci, seg, z, kind, c in hits:
+        print('  %d-%d-%d [%s] %s' % (ci, seg, z, kind, c[:60]))
+    if hits:
+        print('碎片句必须展开成完整陈述或标略去并写依据；确需保留的逐条写进 --waive 表。')
+        if a.gate:
+            sys.exit(1)
+
+
+if __name__ == '__main__':
+    main()
