@@ -330,7 +330,7 @@ def inner_order(paras, groups):
     段间断言只保证「后一段的句号整体大于前一段」，段内把第 203 句提到第 199 句
     前面它拦不住——这一层是成文时最常见的顺手动作，必须单独查。"""
     import difflib
-    NOTE_ = re.compile(r'（(?:(?:不确定|原话如此|转录可疑)，(?:录音 )?|录音作「[^」]*」，)\d{1,3}:\d{2} 处）')
+    NOTE_ = re.compile(r'（\d{1,3}:\d{2}(?::\d{2})?）|（(?:(?:不确定|原话如此|转录可疑)，(?:录音 )?|录音作「[^」]*」，)\d{1,3}:\d{2} 处）')
     norm = lambda x: re.sub(r'[^\u4e00-\u9fffA-Za-z0-9]', '', NOTE_.sub('', x))
     bad = []
     for p in paras:
@@ -358,7 +358,9 @@ def inner_order(paras, groups):
 def build_final(a, rows):
     """四块核对表：正文一格一次（合并格），原句按句号一行一句，改动完整写出。"""
     global TRACE
+    global EXTRA
     TRACE = load_trace(getattr(a, 'trace', None))
+    EXTRA = load_work_extra(getattr(a, 'judge', ''))
     check_rows(rows)
     paras = load_content(a.content)
     exp = [r for r in rows if r['role'] == '专家']
@@ -421,6 +423,10 @@ def build_final(a, rows):
                     vm_body = 'restart'
                     last_loc = key
                 w = where_short(r['where']) if where_kind else (r['where'] or '未录')
+                if r['where'] == '未进正文' and r['role'] == '专家' and sub == 1:
+                    why2 = EXTRA.get(int(r['no']), ('', ''))[1]
+                    if why2:
+                        w = '未进正文｜理由：' + why2
                 out.append('<w:tr>%s</w:tr>' % ''.join([
                     body_cell,
                     cell(str(r['no']) if sub == 1 else '%d-%d' % (int(r['no']), sub), W_TAB[1]),
@@ -438,19 +444,19 @@ def build_final(a, rows):
     H_TAB = ['正文（一段一格）', '句号', '时间', '章-段-句 / 去向', '改动', '原句（一个句号句一行）']
 
     blocks = [
-        para('全篇共 %d 句，与原稿句数相等；按句号切分共 %d 个小句。四块相加：专家未进 %d ＋ '
-             '专家进 %d ＋ 访谈方进 %d ＋ 访谈方未进 %d ＝ %d。正文一段占一格，'
+        para('全篇共%d句，与原稿句数相等；按句号切分共%d个小句。四块相加：专家未进%d＋'
+             '专家进%d＋访谈方进%d＋访谈方未进%d＝%d。正文一段占一格，'
              '原句一句一行，改动列写全这句话怎么成了正文。'
              % (len(rows), sum(len(re.split(r'(?<=[。？！])', r['text'])) for r in rows),
                 len(gone), len(exp_in), len(q_in), len(q_out), len(rows)), size=18),
-        para('一、专家未进正文（%d 句）' % len(gone), True, False, 22),
+        para('一、专家未进正文（%d句）' % len(gone), True, False, 22),
         table(W_TAB, H_TAB, small_rows(gone, False, False)), para(''),
-        para('二、专家进正文（%d 句，合成 %d 段）' % (len(exp_in), len(paras)), True, False, 22),
+        para('二、专家进正文（%d句，合成%d段）' % (len(exp_in), len(paras)), True, False, 22),
         table(W_TAB, H_TAB, small_rows(exp_in)), para(''),
-        para('三、访谈方与旁场进正文（%d 句）' % len(q_in), True, False, 22),
+        para('三、访谈方与旁场进正文（%d句）' % len(q_in), True, False, 22),
         table(W_TAB, H_TAB, small_rows(q_in)
               or ['<w:tr>%s</w:tr>' % cell('（无）', W_TAB[0], gray=True, left=True)]), para(''),
-        para('四、访谈方与旁场未进正文（%d 句）' % len(q_out), True, False, 22),
+        para('四、访谈方与旁场未进正文（%d句）' % len(q_out), True, False, 22),
         table(W_TAB, H_TAB, small_rows(q_out, False, False))]
     write_docx(a.out, shell(a.title, a.sub, blocks))
     bad_order = inner_order(paras, groups)

@@ -265,6 +265,13 @@ def render_body(new_tbl):
 
 
 def main():
+    if len(sys.argv) == 3 and sys.argv[2] == '--check':
+        sys.path.insert(0, HERE)
+        import content_guard as cg
+        ok, msgs = cg.check_content(sys.argv[1])
+        print('\n'.join(msgs))
+        print('gen 前置检查：%s（未生成 docx）' % ('通过' if ok else '未通过'))
+        sys.exit(0 if ok else 1)
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     content_path, output = sys.argv[1], sys.argv[2]
@@ -279,6 +286,8 @@ def main():
         _miss = [w for w in HILITE if not HL_RE.search(w) and w not in _HL_SEC]
         if _miss:
             print('提示：这些标黄项没有记时间，不做链接 →', '、'.join(_miss))
+    elif HILITE:
+        print('警告：content.py 未写 SHARE，标黄 %d 项不会挂复听链接（点不开录音）' % len(HILITE))
 
     for _st, _items in SECTIONS:
         for _it in _items:

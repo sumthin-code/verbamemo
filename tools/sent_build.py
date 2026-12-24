@@ -36,7 +36,7 @@ def build(path, role_mode="auto"):
     if not ps:
         raise SystemExit("raw.json 里没有 ps[]，无法建句")
 
-    separated = bool(open_speaker) and roles
+    separated = bool(open_speaker) and (bool(roles) or any(str(p.get("role") or "0") not in ("0", "") for p in ps))
     if role_mode == "auto":
         use_asr = separated
     else:
@@ -60,7 +60,10 @@ def build(path, role_mode="auto"):
         buf, first_ms = [], None
 
     for p in ps:
-        p_role = str(p.get("role") or "0")
+        new_role = str(p.get("role") or "0")
+        if buf and use_asr and new_role != p_role:
+            flush()
+        p_role = new_role
         for w in p.get("words") or []:
             text = w.get("text") or ""
             start = (w.get("time") or [0, 0])[0]

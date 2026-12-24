@@ -18,6 +18,9 @@ ref_scan 只认代词（他/这个/这块），s6_scan 只认段首代词；
     python subj_scan.py content.py --out ./_subj_待判.tsv
     python subj_scan.py content.py --gate      # 有候选即退出码 1
 
+另查**单句短段**（整段只有一句、汉字 ≤32）：短答离开问句最容易缺主语、缺宾语，
+或把「这个场景」「属于小众需求」这类承前指代照搬进正文。候选不自动判错，
+逐条读一遍：读得通的写「放行」，缺的补出问句里的主语或宾语（处置写「补」）。
 边界：抓不到「有主语但指代不明」（ref_scan 的活）；
 抓不到段中后半句突然换主语（S6b 逐段对读的活）。
 """
@@ -72,6 +75,10 @@ def judge(s):
     return '段首句整句无主语'
 
 
+def sentence_count(t):
+    return len([x for x in re.split(r'[。！？]', t or '') if x.strip()])
+
+
 def scan(content_path):
     ns = {}
     with io.open(content_path, encoding='utf-8') as fh:
@@ -85,6 +92,8 @@ def scan(content_path):
                 if t != it[1]:
                     seg += 1
                 why = judge(first_sent(t))
+                if not why and sentence_count(t) == 1 and han(t) <= 32:
+                    why = '单句短段，核对是否缺主语/宾语或承前指代'
                 if why:
                     rows.append((ci, seg, first_sent(t), why))
     return rows

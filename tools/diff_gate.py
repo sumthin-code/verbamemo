@@ -102,6 +102,7 @@ def main():
     paras, ns = para_list(a.content)
     # (章,段) -> 原句
     seg2raw = {}
+    raw_all = []
     for line in io.open(a.judge, encoding='utf-8').read().split('\n')[1:]:
         if not line.strip():
             continue
@@ -109,6 +110,13 @@ def main():
         m = re.match(r'第(\d+)章第(\d+)段第(\d+)句', c[5])
         if m:
             seg2raw.setdefault((int(m.group(1)), int(m.group(2))), []).append(c[3])
+        raw_all.append(c[3])
+    raw_all = norm(''.join(raw_all)).lower()
+    given_file = os.path.join(os.path.dirname(os.path.abspath(a.changes)), '_用户给词.tsv')
+    given = set()
+    if os.path.exists(given_file):
+        given = set(x.strip() for x in io.open(given_file, encoding='utf-8').read().split('\n')
+                    if x.strip() and not x.startswith('#'))
 
     rows, cover = [], None
     for line in io.open(a.changes, encoding='utf-8').read().split('\n'):
@@ -136,7 +144,9 @@ def main():
         elif int(m.group(1)) != len(paras):
             bad.append('覆盖行写 %s 段，正文实际 %d 段' % (m.group(1), len(paras)))
 
-    positives = set()
+    # 登记只在本段生效：原词必须真在该段原话里，依据必须引到该段原字。
+    # 全局「正词白名单」会让批量登记把任何编造的词洗白，已废。
+    positives = {}
     for i, c in enumerate(rows, 2):
         if len(c) < 6:
             bad.append('第%d行不足六列' % i)
@@ -148,8 +158,18 @@ def main():
             bad.append('第%d行依据没写到句：%s' % (i, ev[:24]))
         if not old or not new:
             bad.append('第%d行原词/正词为空' % i)
+        src = norm(''.join(seg2raw.get((int(ch), int(seg)), []))).lower()
+        if old and old.lower() not in src and old not in given:
+            bad.append('第%d行原词「%s」在第%s章第%s段原话与用户给词表里都不存在，禁止跨段登记' % (i, old, ch, seg))
+        elif typ == '用户给过' and new not in given:
+            bad.append('第%d行标「用户给过」但正词「%s」不在用户给词表里' % (i, new))
+        q = re.search(r'原话「([^」]+)」', ev)
+        if not q:
+            bad.append('第%d行依据没写原字证据（原话「…」）' % i)
+        elif norm(q.group(1)).lower() not in src:
+            bad.append('第%d行依据引的原话「%s」不在第%s章第%s段' % (i, q.group(1), ch, seg))
         if new:
-            positives.add(new.lower())
+            positives.setdefault((int(ch), int(seg)), set()).add(new.lower())
 
     hl = [w[:w.index('（')].lower() for w in (ns.get('HILITE') or []) if '（' in w]
     for ch, seg, body in paras:
@@ -157,7 +177,7 @@ def main():
         b = body.lower()
         for tok in set(ENG.findall(b)):
             lo = tok.lower()
-            if lo in raw or lo in positives:
+            if lo in raw or lo in positives.get((ch, seg), set()):
                 continue
             if any(lo in h for h in hl):
                 continue

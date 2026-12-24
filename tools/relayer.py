@@ -76,8 +76,7 @@ def build(work, rows):
         items, seg, zbase, used = [], 0, 0, set()
         for pi, a, b, kind in plan.get(ci, []):
             seg += 1
-            if kind == 'a':
-                zbase = 0
+            zbase = 0
             src = clauses(paras[pi - 1][1])
             texts, seen = [], []
             for z in range(a, b + 1):

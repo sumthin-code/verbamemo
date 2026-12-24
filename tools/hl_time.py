@@ -111,7 +111,7 @@ def main():
         ns = {}
         exec(compile(io.open(a.from_content, encoding='utf-8').read(), a.from_content, 'exec'), ns)
         for w in ns.get('HILITE') or []:
-            m = re.search(r'（(?:(?:不确定|原话如此|转录可疑)，(?:录音 )?|录音作「[^」]*」，)(\d{1,3}):(\d{2}) 处）', w)
+            m = re.search(r'（(\d{1,3}):(\d{2})(?::\d{2})?）|（(?:(?:不确定|原话如此|转录可疑)，(?:录音 )?|录音作「[^」]*」，)(\d{1,3}):(\d{2}) 处）', w)
             if not m:
                 m = re.search(r'（(\d{1,3}):(\d{2})(?::\d{2})?）', w)
             bare = w[:m.start()] if m else w
